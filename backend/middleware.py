@@ -78,3 +78,24 @@ class ApiSecurityMiddleware:
         response["Retry-After"] = str(self.window_seconds)
         response["Cache-Control"] = "no-store"
         return response
+
+
+class ApiAuthenticationMiddleware:
+    """Requiere sesión para las rutas privadas de la API local."""
+
+    PUBLIC_PATHS = {
+        "/database/api/auth/login/",
+        "/database/api/auth/logout/",
+        "/database/api/auth/sesion/",
+        "/database/api/health/",
+    }
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path.startswith("/database/api/") and request.path not in self.PUBLIC_PATHS:
+            if not request.user.is_authenticated:
+                logger.warning("API no autorizada: %s", request.path)
+                return JsonResponse({"error": "Autenticación requerida."}, status=401)
+        return self.get_response(request)

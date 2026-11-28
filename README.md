@@ -4,7 +4,7 @@ Aplicación de ejemplo para registrar ingresos de productos, crear órdenes de s
 
 ## Alcance
 
-Esta es una **demo local**. Incluye empresas, productos, órdenes y tres cuentas ficticias (superadmin, admin y técnico) para probar permisos distintos. Guarda los datos en SQLite (`backend/db.sqlite3`) y no requiere servicios en la nube. No contiene integración con proveedores externos.
+Esta es una **demo local**. Incluye empresas, productos, órdenes y tres cuentas ficticias (superadmin, admin y técnico) para probar permisos distintos. `levantar_todo.py` guarda los datos en SQLite (`backend/db.sqlite3`) y no requiere servicios en la nube; `publicar.py` es la excepción para una vista previa temporal con Cloudflare Quick Tunnel.
 
 ## Requisitos
 
@@ -25,10 +25,10 @@ Esta es una **demo local**. Incluye empresas, productos, órdenes y tres cuentas
 
 La primera ejecución crea `backend/db.sqlite3` y `node_modules/`. Repetir el arranque no duplica empresas, productos, usuarios ni órdenes seed.
 
-## Compilación local
+## Preproducción temporal
 
-`python publicar.py` instala las dependencias del frontend y ejecuta `npm run build`. El script solo crea una compilación local en `dist/`; no publica ni despliega a un servicio remoto.
+`python publicar.py` aplica migraciones y seed, compila el frontend, levanta Django y Vite Preview solo en `127.0.0.1` y abre un Cloudflare Quick Tunnel para generar una URL temporal HTTPS. La URL aparece en la terminal y funciona mientras `publicar.py` siga activo; `Ctrl+C` detiene el túnel y los servidores. No es un despliegue persistente ni apto para producción. Cualquier persona con la URL puede abrir la demo y probar las tres cuentas ficticias.
 
 ## Advertencia sobre publicar o exponer
 
-El sistema está diseñado para uso local y demostrativo. Publicarlo, abrir sus direcciones o puertos a una red, o desplegarlo sin endurecer autenticación, autorización, cookies, secretos, validación y almacenamiento supone riesgos de acceso y exposición de datos. Los datos de ejemplo y credenciales visibles son públicos por diseño y **no deben usarse tal cual en producción**. Antes de cualquier uso real se requiere una revisión de seguridad, datos ficticios sustituidos por datos autorizados, credenciales únicas y configuración segura del entorno.
+El modo de preproducción crea una URL pública temporal: cualquier persona que la conozca puede acceder a la demo mientras el túnel esté activo. Comparte el enlace solo con quienes deban verla y detenlo con `Ctrl+C` al terminar. El túnel está pensado para demostraciones, no para producción. Los datos y credenciales de ejemplo son públicos por diseño y **no deben usarse tal cual en producción**. Antes de cualquier uso real se requiere una revisión de seguridad, credenciales únicas y configuración segura del entorno.

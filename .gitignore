@@ -33,3 +33,7 @@ staticfiles/
 .env
 .env.*
 dist/
+
+# Utilidad de túnel temporal descargada fuera del repositorio
+.tools/
+.publicar.pid
