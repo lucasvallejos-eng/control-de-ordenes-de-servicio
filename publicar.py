@@ -29,6 +29,7 @@ TUNNEL_URL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com", re.IGNORECASE
 backend: subprocess.Popen | None = None
 preview: subprocess.Popen | None = None
 tunnel: subprocess.Popen | None = None
+PID_FILE = ROOT / ".publicar.pid"
 
 
 def log(message: str) -> None:
@@ -161,6 +162,15 @@ def cleanup() -> None:
     stop_process("túnel de Cloudflare", tunnel)
     stop_process("Vite Preview", preview)
     stop_process("Django", backend)
+    try:
+        if PID_FILE.exists() and int(PID_FILE.read_text(encoding="utf-8").strip()) == os.getpid():
+            PID_FILE.unlink()
+    except (OSError, ValueError):
+        pass
+
+
+def handle_stop_signal(_signal: int, _frame: object) -> None:
+    raise KeyboardInterrupt
 
 
 def start() -> None:
@@ -171,6 +181,7 @@ def start() -> None:
 
     prepare()
     cloudflared = get_cloudflared()
+    PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
 
     log("Creando Quick Tunnel de Cloudflare...")
     tunnel = subprocess.Popen(
@@ -234,9 +245,21 @@ def start() -> None:
 
 def main() -> int:
     if "--apagar" in sys.argv:
-        print("No hay una publicación en segundo plano: el túnel vive en la terminal que lo inició.")
-        print("Para detenerlo, pulsa Ctrl+C en esa terminal.")
-        return 0
+        if not PID_FILE.exists():
+            print("No hay una publicación activa registrada.")
+            return 0
+        try:
+            pid = int(PID_FILE.read_text(encoding="utf-8").strip())
+            os.kill(pid, signal.SIGTERM)
+            print(f"Cierre solicitado para la publicación PID {pid}.")
+            return 0
+        except (OSError, ValueError) as error:
+            PID_FILE.unlink(missing_ok=True)
+            print(f"No se pudo cerrar la publicación anterior: {error}", file=sys.stderr)
+            return 1
+    signal.signal(signal.SIGINT, handle_stop_signal)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, handle_stop_signal)
     try:
         start()
     except KeyboardInterrupt:
