@@ -6,6 +6,7 @@ HTTPS temporal; al pulsar Ctrl+C se detienen el túnel y ambos servidores.
 """
 from __future__ import annotations
 
+import json
 import os
 import platform
 import queue
@@ -30,6 +31,7 @@ backend: subprocess.Popen | None = None
 preview: subprocess.Popen | None = None
 tunnel: subprocess.Popen | None = None
 PID_FILE = ROOT / ".publicar.pid"
+CHILD_PIDS: list[int] = []
 
 
 def log(message: str) -> None:
@@ -158,14 +160,25 @@ def stop_process(name: str, process: subprocess.Popen | None) -> None:
         process.wait(timeout=3)
 
 
+def save_process_state() -> None:
+    PID_FILE.write_text(json.dumps({"owner": os.getpid(), "children": CHILD_PIDS}), encoding="utf-8")
+
+
+def track_process(process: subprocess.Popen) -> None:
+    CHILD_PIDS.append(process.pid)
+    save_process_state()
+
+
 def cleanup() -> None:
     stop_process("túnel de Cloudflare", tunnel)
     stop_process("Vite Preview", preview)
     stop_process("Django", backend)
     try:
-        if PID_FILE.exists() and int(PID_FILE.read_text(encoding="utf-8").strip()) == os.getpid():
-            PID_FILE.unlink()
-    except (OSError, ValueError):
+        if PID_FILE.exists():
+            state = json.loads(PID_FILE.read_text(encoding="utf-8"))
+            if state.get("owner") == os.getpid():
+                PID_FILE.unlink()
+    except (OSError, ValueError, AttributeError):
         pass
 
 
@@ -181,7 +194,8 @@ def start() -> None:
 
     prepare()
     cloudflared = get_cloudflared()
-    PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
+    CHILD_PIDS.clear()
+    save_process_state()
 
     log("Creando Quick Tunnel de Cloudflare...")
     tunnel = subprocess.Popen(
@@ -194,6 +208,7 @@ def start() -> None:
         errors="replace",
         bufsize=1,
     )
+    track_process(tunnel)
     tunnel_lines: queue.Queue[str] = queue.Queue()
     threading.Thread(target=read_tunnel_output, args=(tunnel, tunnel_lines), daemon=True).start()
     url = read_tunnel_url(tunnel_lines)
@@ -208,6 +223,7 @@ def start() -> None:
         cwd=ROOT,
         env=backend_env,
     )
+    track_process(backend)
     wait_http(f"http://127.0.0.1:{BACK_PORT}/database/api/health/")
 
     preview_env = os.environ.copy()
@@ -218,6 +234,7 @@ def start() -> None:
         cwd=ROOT,
         env=preview_env,
     )
+    track_process(preview)
     wait_http(f"http://127.0.0.1:{FRONT_PORT}/")
     wait_http(url, timeout=90)
 
@@ -249,12 +266,25 @@ def main() -> int:
             print("No hay una publicación activa registrada.")
             return 0
         try:
-            pid = int(PID_FILE.read_text(encoding="utf-8").strip())
-            os.kill(pid, signal.SIGTERM)
-            print(f"Cierre solicitado para la publicación PID {pid}.")
-            return 0
-        except (OSError, ValueError) as error:
+            raw = PID_FILE.read_text(encoding="utf-8").strip()
+            try:
+                state = json.loads(raw)
+                pids = list(reversed(state.get("children", []))) + [int(state["owner"])]
+            except json.JSONDecodeError:
+                pids = [int(raw)]
+            if os.name == "nt":
+                for pid in pids:
+                    subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False)
+            else:
+                for pid in pids:
+                    try:
+                        os.kill(pid, signal.SIGTERM)
+                    except ProcessLookupError:
+                        pass
             PID_FILE.unlink(missing_ok=True)
+            print("Se detuvieron el túnel y los servidores de preproducción.")
+            return 0
+        except (OSError, ValueError, KeyError) as error:
             print(f"No se pudo cerrar la publicación anterior: {error}", file=sys.stderr)
             return 1
     signal.signal(signal.SIGINT, handle_stop_signal)
