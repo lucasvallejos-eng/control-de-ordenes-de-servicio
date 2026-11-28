@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Productos - Empresa X</title>
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: #F5F3EF; color: #1A1410; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+    </style>
+</head>
+<body class="min-h-screen flex">
+    <!-- Panel Izquierdo Estático -->
+    <aside class="w-72 min-w-72 max-w-72 h-screen flex-shrink-0 flex flex-col border-r select-none" style="background: white; border-color: #E8E4DC;">
+        <div class="px-6 py-6 border-b" style="border-color: #E8E4DC;">
+            <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: #1E3A5F;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="5" width="20" height="14" rx="2" stroke="white" stroke-width="2.2" />
+                        <circle cx="12" cy="12" r="2.5" fill="white" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-bold text-lg leading-tight block" style="color: #1A1410;">Empresa X</span>
+                    <span class="text-xs uppercase tracking-wider font-semibold opacity-70" style="color: #6B6057;">Gestión Integral</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-2">
+            <a href="#" class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-semibold text-white" style="background: #1E3A5F;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                    <path d="M20 7l-8-4-8 4m16 0l-8 4m-8-4l8 4m0 0v10m-8-6l8 6m0 0l8-6"/>
+                </svg>
+                Catálogo
+            </a>
+            <a href="/admin/" target="_blank" class="w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-base font-medium transition-all" style="color: #5A5248;" onmouseover="this.style.background='#F0EDE8'" onmouseout="this.style.background='transparent'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                Django Admin
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Contenido Principal con Scroll Fluido -->
+    <main class="flex-1 h-screen overflow-y-auto p-6 md:p-10 max-w-7xl">
+        <!-- Notificaciones de Django Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="mb-6 px-5 py-3.5 rounded-xl text-base font-semibold shadow-md flex items-center justify-between"
+                     style="background: #1E3A5F; color: white;">
+                    <span>✓ {{ message }}</span>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold tracking-tight" style="color: #1A1410;">
+                    Catálogo de productos
+                </h1>
+                <p class="text-base md:text-lg mt-1 font-medium" style="color: #6B6057;">
+                    <span class="font-mono font-bold text-lg text-[#1A1410]">{{ total_productos }}</span> productos registrados en el sistema
+                </p>
+            </div>
+            <button onclick="document.getElementById('form-panel').classList.toggle('hidden')"
+                    class="px-5 py-3 rounded-xl text-base font-semibold transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                    style="background: #1E3A5F; color: white;">
+                <span class="text-xl font-bold leading-none">+</span> Agregar producto
+            </button>
+        </div>
+
+        <!-- Formulario Desplegable de Registro (Nuevo Producto) -->
+        <div id="form-panel" class="{% if not form.errors %}hidden{% endif %} bg-white rounded-2xl border p-6 md:p-8 mb-6 shadow-sm" style="border-color: #E8E4DC;">
+            <h3 class="text-lg md:text-xl font-bold mb-5" style="color: #1A1410;">Nuevo producto</h3>
+            <form method="POST" action="{% url 'database:lista_productos' %}" class="space-y-5">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-sm font-semibold mb-2 uppercase tracking-wider" style="color: #5A5248;">
+                        Nombre del equipo <span class="text-red-600 font-bold">*</span>
+                    </label>
+                    {{ form.nombre_equipo }}
+                    {% if form.nombre_equipo.errors %}
+                        <p class="text-sm mt-1.5 font-semibold text-red-600">{{ form.nombre_equipo.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold mb-2 uppercase tracking-wider" style="color: #5A5248;">
+                            Costo verificación <span class="text-red-600 font-bold">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base md:text-lg font-bold" style="color: #6B6057;">$</span>
+                            {{ form.costo_verificacion }}
+                        </div>
+                        {% if form.costo_verificacion.errors %}
+                            <p class="text-sm mt-1.5 font-semibold text-red-600">{{ form.costo_verificacion.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-2 uppercase tracking-wider" style="color: #5A5248;">
+                            Costo reparación <span class="text-red-600 font-bold">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base md:text-lg font-bold" style="color: #6B6057;">$</span>
+                            {{ form.costo_reparacion }}
+                        </div>
+                        {% if form.costo_reparacion.errors %}
+                            <p class="text-sm mt-1.5 font-semibold text-red-600">{{ form.costo_reparacion.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-2 uppercase tracking-wider" style="color: #5A5248;">
+                            Costo limpieza <span class="text-xs normal-case text-gray-500 font-normal">(opcional)</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-base md:text-lg font-bold" style="color: #6B6057;">$</span>
+                            {{ form.costo_limpieza }}
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold mb-2 uppercase tracking-wider" style="color: #5A5248;">
+                        Descripción adicional <span class="text-xs normal-case text-gray-500 font-normal">(opcional)</span>
+                    </label>
+                    {{ form.descripcion }}
+                </div>
+
+                <div class="flex gap-3.5 pt-2">
+                    <button type="submit"
+                            class="px-6 py-3 rounded-xl text-base font-semibold transition-all shadow-xs cursor-pointer"
+                            style="background: #1E3A5F; color: white;">
+                        Guardar producto
+                    </button>
+                    <button type="button" onclick="document.getElementById('form-panel').classList.add('hidden')"
+                            class="px-6 py-3 rounded-xl text-base font-semibold transition-all cursor-pointer"
+                            style="color: #5A5248; border: 1px solid #D1CBC0; background: white;">
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Filtros (Búsqueda limpia sin checkbox de inactivos) -->
+        <div class="bg-white rounded-2xl border p-5 mb-6 flex gap-4 items-center shadow-xs" style="border-color: #E8E4DC;">
+            <form method="GET" action="{% url 'database:lista_productos' %}" class="flex-1 flex gap-4 items-center">
+                <input type="text" name="q" value="{{ query }}" placeholder="Buscar producto por nombre..."
+                       class="flex-1 px-4 py-3 rounded-xl border text-base outline-none font-medium"
+                       style="border-color: #D1CBC0; background: #FAFAF8;">
+                <button type="submit" class="px-5 py-3 rounded-xl text-base font-semibold transition-all shadow-xs" style="background: #1E3A5F; color: white;">
+                    Buscar
+                </button>
+                {% if query %}
+                    <a href="{% url 'database:lista_productos' %}" class="px-4 py-3 rounded-xl text-base font-semibold" style="color: #5A5248; background: #F0EDE8;">
+                        Limpiar
+                    </a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Tabla de Productos (Sin columna ESTADO) -->
+        <div class="bg-white rounded-2xl border shadow-xs overflow-hidden" style="border-color: #E8E4DC;">
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead style="background: #F8F6F2; border-bottom: 2px solid #E8E4DC;">
+                        <tr>
+                            <th class="px-5 py-4 text-left text-sm font-semibold uppercase tracking-wider whitespace-nowrap" style="color: #5A5248;">Nombre del equipo</th>
+                            <th class="px-5 py-4 text-left text-sm font-semibold uppercase tracking-wider whitespace-nowrap" style="color: #5A5248;">Verificación</th>
+                            <th class="px-5 py-4 text-left text-sm font-semibold uppercase tracking-wider whitespace-nowrap" style="color: #5A5248;">Reparación</th>
+                            <th class="px-5 py-4 text-left text-sm font-semibold uppercase tracking-wider whitespace-nowrap" style="color: #5A5248;">Limpieza</th>
+                            <th class="px-5 py-4 text-left text-sm font-semibold uppercase tracking-wider whitespace-nowrap" style="color: #5A5248;">Descripción</th>
+                            <th class="px-5 py-4 text-left text-sm font-semibold uppercase tracking-wider whitespace-nowrap" style="color: #5A5248;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in productos %}
+                            <tr class="hover:bg-[#FAF9F6] transition-colors" style="border-top: 1px solid #F0EDE8;">
+                                <td class="px-5 py-4 text-base font-bold" style="color: #1A1410;">{{ p.nombre_equipo }}</td>
+                                <td class="px-5 py-4 text-base font-mono font-bold whitespace-nowrap" style="color: #3A332C;">
+                                    $ {{ p.costo_verificacion }}
+                                </td>
+                                <td class="px-5 py-4 text-base font-mono font-bold whitespace-nowrap" style="color: #3A332C;">
+                                    $ {{ p.costo_reparacion }}
+                                </td>
+                                <td class="px-5 py-4 text-base font-mono font-bold whitespace-nowrap" style="color: #3A332C;">
+                                    {% if p.costo_limpieza %}
+                                        $ {{ p.costo_limpieza }}
+                                    {% else %}
+                                        <span style="color: #B8B0A4;">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-4 text-base font-medium" style="color: #6B6057;">
+                                    {{ p.descripcion|default:"—" }}
+                                </td>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <form method="POST" action="{% url 'database:eliminar_producto' p.id %}" onsubmit="return confirm('¿Confirma que desea eliminar este producto?');" class="inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="text-sm font-semibold px-3.5 py-2 rounded-xl border transition-all cursor-pointer"
+                                                style="border-color: #FECACA; color: #DC2626; background: white;">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-6 py-16 text-center text-base md:text-lg font-medium" style="color: #6B6057;">
+                                    No se encontraron productos en el catálogo
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
