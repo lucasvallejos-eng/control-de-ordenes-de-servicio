@@ -4,7 +4,7 @@ Aplicación de ejemplo para registrar ingresos de productos, crear órdenes de s
 
 ## Alcance
 
-Esta es una **demo local**. Incluye empresas, productos, órdenes y una cuenta ficticios para probar el flujo. Guarda los datos en SQLite (`backend/db.sqlite3`) y no requiere servicios en la nube. No contiene integración con proveedores externos.
+Esta es una **demo local**. Incluye empresas, productos, órdenes y tres cuentas ficticias (superadmin, admin y técnico) para probar permisos distintos. Guarda los datos en SQLite (`backend/db.sqlite3`) y no requiere servicios en la nube. No contiene integración con proveedores externos.
 
 ## Requisitos
 
@@ -16,13 +16,14 @@ Esta es una **demo local**. Incluye empresas, productos, órdenes y una cuenta f
 1. Abre una terminal en la carpeta del proyecto.
 2. Ejecuta `python levantar_todo.py` (en Windows también puedes usar `py levantar_todo.py`).
 3. El lanzador instala dependencias faltantes, aplica migraciones, carga el seed idempotente y arranca backend e interfaz solo en `127.0.0.1`. Abre `http://localhost:8443` si el navegador no se abre automáticamente.
-4. Ingresa con estos datos ficticios:
-   - Usuario: `demo`
-   - Contraseña: `EmpresaXDemo2026!`
+4. En el aviso de acceso elige uno de estos usuarios:
+   - Superadmin: `superadmin` / `SuperDemo2026!`
+   - Admin: `admin` / `AdminDemo2026!`
+   - Técnico: `tecnico` / `TecnicoDemo2026!`
 5. En **Control**, selecciona `Empresa X Norte` o `Empresa X Sur`. Verás las entradas del día, las finalizadas y la lista de órdenes con descarga Excel.
 6. Detén los servidores con `Ctrl+C` en la terminal.
 
-La primera ejecución crea `backend/db.sqlite3` y `node_modules/`. Repetir el arranque no duplica empresas, productos, usuario ni órdenes seed.
+La primera ejecución crea `backend/db.sqlite3` y `node_modules/`. Repetir el arranque no duplica empresas, productos, usuarios ni órdenes seed.
 
 ## Compilación local
 

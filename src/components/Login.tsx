@@ -187,8 +187,13 @@ export default function Login({ onLogin }: Props) {
 
         <div role="note" className="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p className="font-bold">Sistema de ejemplo</p>
-          <p>Acceso de prueba: usuario <strong>demo</strong> · contraseña <strong>EmpresaXDemo2026!</strong></p>
-          <p className="mt-1">Usa únicamente los datos ficticios incluidos.</p>
+          <p>Elige una cuenta según el rol que quieras probar:</p>
+          <div className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 font-mono text-xs sm:text-sm">
+            <span><strong>superadmin</strong></span><span>SuperDemo2026!</span>
+            <span><strong>admin</strong></span><span>AdminDemo2026!</span>
+            <span><strong>tecnico</strong></span><span>TecnicoDemo2026!</span>
+          </div>
+          <p className="mt-2">Usa únicamente estas cuentas ficticias locales.</p>
         </div>
 
         {/* Form */}

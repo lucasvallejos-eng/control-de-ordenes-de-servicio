@@ -13,19 +13,32 @@ class Command(BaseCommand):
             empresa, _ = Empresa.objects.get_or_create(nombre=nombre)
             empresas.append(empresa)
 
-        usuario, creado = User.objects.get_or_create(username="demo")
-        if creado:
-            usuario.set_password("EmpresaXDemo2026!")
-            usuario.first_name = "Usuario"
-            usuario.last_name = "Demostración"
-            usuario.is_staff = True
-            usuario.is_superuser = True
-            usuario.save()
-        perfil, _ = PerfilUsuario.objects.get_or_create(
-            usuario=usuario,
-            defaults={"nombres": "Usuario", "apellidos": "Demostración", "rol": "superadmin"},
+        # Quita la única cuenta de seed usada por la versión demo anterior.
+        User.objects.filter(username="demo").delete()
+
+        usuarios_demo = (
+            ("superadmin", "SuperDemo2026!", "Super", "Administrador", "superadmin", True, True),
+            ("admin", "AdminDemo2026!", "Admin", "Demostración", "admin", False, False),
+            ("tecnico", "TecnicoDemo2026!", "Técnico", "Demostración", "tecnico", False, False),
         )
-        perfil.empresas.add(*empresas)
+        for username, password, nombres, apellidos, rol, is_staff, is_superuser in usuarios_demo:
+            usuario, _ = User.objects.get_or_create(username=username)
+            usuario.first_name = nombres
+            usuario.last_name = apellidos
+            usuario.is_active = True
+            usuario.is_staff = is_staff
+            usuario.is_superuser = is_superuser
+            usuario.set_password(password)
+            usuario.save()
+            perfil, _ = PerfilUsuario.objects.get_or_create(
+                usuario=usuario,
+                defaults={"nombres": nombres, "apellidos": apellidos, "rol": rol},
+            )
+            perfil.nombres = nombres
+            perfil.apellidos = apellidos
+            perfil.rol = rol
+            perfil.save(update_fields=["nombres", "apellidos", "rol"])
+            perfil.empresas.set(empresas)
 
         modelos = ("Televisor Demo 43", "Monitor Demo 24")
         productos = []
