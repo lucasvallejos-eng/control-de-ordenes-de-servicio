@@ -11,6 +11,7 @@ urlpatterns = [
     path('api/productos/<int:pk>/', views.api_detalle_producto, name='api_detalle_producto'),
     path('api/productos/<int:pk>/eliminar/', views.eliminar_producto, name='api_eliminar_producto'),
     path('api/ordenes/', views.api_ordenes, name='api_ordenes'),
+    path('api/finalizados/', views.api_finalizados, name='api_finalizados'),
     path('api/ordenes/exportar/', views.api_exportar_ordenes, name='api_exportar_ordenes'),
     path('api/ordenes/<int:pk>/', views.api_detalle_orden, name='api_detalle_orden'),
     path('api/dashboard/', views.api_dashboard, name='api_dashboard'),

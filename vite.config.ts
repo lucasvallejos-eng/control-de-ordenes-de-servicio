@@ -13,13 +13,15 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.PORT || 8443),
     strictPort: true,
-    proxy: { '/database': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+    // Preserve the browser's localhost:8443 host so Django's CSRF origin check
+    // sees the same origin as the page during local development.
+    proxy: { '/database': { target: 'http://127.0.0.1:8000', changeOrigin: false } },
   },
   preview: {
     host: '127.0.0.1',
     port: Number(process.env.PREVIEW_PORT || 4173),
     strictPort: true,
     allowedHosts: process.env.PREVIEW_ALLOWED_HOST ? [process.env.PREVIEW_ALLOWED_HOST] : [],
-    proxy: { '/database': { target: 'http://127.0.0.1:8000', changeOrigin: true } },
+    proxy: { '/database': { target: 'http://127.0.0.1:8000', changeOrigin: false } },
   },
 })

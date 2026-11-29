@@ -7,6 +7,7 @@ import OrderForm from './components/OrderForm'
 import ProductCatalog from './components/ProductCatalog'
 import AuditLog from './components/AuditLog'
 import AdminManagement from './components/AdminManagement'
+import SuperAdminConfiguration from './components/SuperAdminConfiguration'
 import Dashboard from './components/Dashboard'
 import Control from './components/Control'
 import { AppSkeleton, ErrorState, type ToastKind } from './components/Feedback'
@@ -293,7 +294,7 @@ export default function App() {
   const canAdmin = user.role === 'superadmin'
   const auditPage = page === 'audit' && !['superadmin', 'admin_empresa_x', 'admin'].includes(user.role) ? 'welcome' : page
   const resolvedPage = auditPage === 'products' && !['superadmin', 'admin_empresa_x', 'admin'].includes(user.role) ? 'welcome' : auditPage
-  const securedPage = resolvedPage === 'admin' && !canAdmin ? 'welcome' : resolvedPage
+  const securedPage = (resolvedPage === 'admin' || resolvedPage === 'configuration') && !canAdmin ? 'welcome' : resolvedPage
 
 
   if (dataState === 'loading' || dataState === 'idle') {
@@ -320,6 +321,22 @@ export default function App() {
 
   return (
     <Layout user={user} page={securedPage} companies={companies} selectedCompanyId={selectedCompanyId} onCompanyChange={handleCompanyChange} onNavigate={handleNavigate} onLogout={handleLogout}>
+      {canAdmin && ['audit', 'admin'].includes(securedPage) && (
+        <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-10">
+          <button
+            type="button"
+            onClick={() => handleNavigate('configuration')}
+            aria-label="Volver a Configuración"
+            title="Volver a Configuración"
+            className="flex h-10 w-10 items-center justify-center rounded-full border bg-white text-[#1E3A5F] shadow-xs transition hover:bg-[#F0EDE8]"
+            style={{ borderColor: '#E8E4DC' }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+        </div>
+      )}
       {/* Global toast */}
       {toast && (
         <div role="status" aria-live="polite" className="fixed top-4 left-4 right-4 sm:top-6 sm:left-auto sm:right-6 sm:max-w-md z-[70] px-5 py-3.5 rounded-xl text-base font-semibold shadow-xl border border-white/20"
@@ -378,6 +395,7 @@ export default function App() {
 
       {securedPage === 'audit' && <AuditLog />}
       {securedPage === 'admin' && <AdminManagement onToast={showToast} />}
+      {securedPage === 'configuration' && <SuperAdminConfiguration onNavigate={handleNavigate} />}
     </Layout>
   )
 }

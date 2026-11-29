@@ -1,5 +1,7 @@
 import type { Order } from '../data/mock'
 
+export const RECEIPT_PAPER_WIDTH_KEY = 'empresa_x_receipt_width_mm'
+
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -35,6 +37,9 @@ export function imprimirComprobante(o: Omit<Order, 'id'> | Order, existingWindow
   const accesorios = escapeHtml(o.accesorios)
   const defecto = escapeHtml(o.defecto || 'Sin defecto especificado')
   const informe = escapeHtml(o.informe || 'Sin informe registrado')
+  const configuredWidth = Number(localStorage.getItem(RECEIPT_PAPER_WIDTH_KEY) || 55)
+  const paperWidth = [55, 75, 80].includes(configuredWidth) ? configuredWidth : 55
+  const contentWidth = paperWidth - 8
 
   printWindow.document.write(`
 <!DOCTYPE html>
@@ -44,10 +49,10 @@ export function imprimirComprobante(o: Omit<Order, 'id'> | Order, existingWindow
   <title>Comprobante de Orden ${escapeHtml(o.nroOTV)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    @page { size: 57mm auto; margin: 0; }
+    @page { size: ${paperWidth}mm auto; margin: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      width: 57mm;
+      width: ${paperWidth}mm;
       padding: 4mm;
       color: #1A1410;
       background: #FFFFFF;
@@ -56,7 +61,7 @@ export function imprimirComprobante(o: Omit<Order, 'id'> | Order, existingWindow
     }
 
     .ticket {
-      width: 49mm;
+      width: ${contentWidth}mm;
       margin: 0;
     }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ROLE_LABELS, type Company, type Role, type User } from '../data/mock'
 
-export type Page = 'welcome' | 'control' | 'orders' | 'new_order' | 'products' | 'audit' | 'admin'
+export type Page = 'welcome' | 'control' | 'orders' | 'new_order' | 'products' | 'audit' | 'admin' | 'configuration'
 
 interface Props {
   user: User
@@ -143,8 +143,9 @@ export default function Layout({ user, page, onNavigate, onLogout, companies, se
           {navItem('Órdenes', 'orders')}
           {navItem('Nueva orden', 'new_order', canCreateOrder)}
           {navItem('Catálogo', 'products', canSeeProducts)}
-          {navItem('Auditoría', 'audit', canSeeAudit)}
-          {navItem('Administración', 'admin', user.role === 'superadmin')}
+          {user.role === 'superadmin'
+            ? navItem('Configuración', 'configuration')
+            : navItem('Auditoría', 'audit', canSeeAudit)}
         </nav>
 
         {/* Datos de Usuario y Botón Distintivo de Cerrar Sesión */}
@@ -272,6 +273,12 @@ function NavIcon({ page, active }: { page: Page; active: boolean }) {
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-shrink-0">
       <path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z" stroke={color} strokeWidth="2" strokeLinejoin="round" />
       <path d="M9 12h6M12 9v6" stroke={color} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+  if (page === 'configuration') return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-shrink-0">
+      <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" stroke={color} strokeWidth="2" />
+      <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z" stroke={color} strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   )
   return null

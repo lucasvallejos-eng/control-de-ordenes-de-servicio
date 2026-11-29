@@ -45,8 +45,9 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
   const [duplicateOrder, setDuplicateOrder] = useState<Order | null>(null)
   const [countdown, setCountdown] = useState(5)
   const [saveError, setSaveError] = useState('')
+  const [step, setStep] = useState(1)
 
-  // El Nro. de Empresa es obligatorio para empresas
+  // El Nro de empresa se exige a clientes vinculados a una empresa.
   const esEmpresaObligatoria = empresaId !== null || (cliente !== 'Particular' && cliente.trim() !== '')
 
   const filteredProducts = products.filter(p =>
@@ -109,7 +110,7 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
     if (!producto.trim()) errs.producto = 'El producto es obligatorio'
     if (!defecto.trim()) errs.defecto = 'El defecto es obligatorio'
 
-    // Validación obligatoria para empresas
+    // Validación condicional para clientes empresariales.
     if (esEmpresaObligatoria && !nroEmpresa.trim()) {
       errs.nroEmpresa = 'El Número de Empresa es estrictamente obligatorio para esta empresa'
     }
@@ -129,27 +130,125 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
     return Object.keys(errs).length === 0
   }
 
+  function validateStepOne(): boolean {
+    const errs: Errors = {}
+    if (!cliente.trim()) errs.cliente = 'La empresa o cliente es obligatorio'
+    if (esEmpresaObligatoria && !nroEmpresa.trim()) {
+      errs.nroEmpresa = 'El Número de Empresa es estrictamente obligatorio para esta empresa'
+    }
+    if (cliente === 'Particular' && !clienteParticular.trim()) {
+      errs.clienteParticular = 'El nombre del cliente particular es obligatorio'
+    }
+    if (cliente === 'Particular' && !telefono.trim()) {
+      errs.telefono = 'El número de teléfono es obligatorio para clientes particulares'
+    }
+    if (telefono && !/^\d+$/.test(telefono)) {
+      errs.telefono = 'El número de teléfono solo puede contener números'
+    }
+    setErrors(errs)
+    return Object.keys(errs).length === 0
+  }
+
+  function validateStepTwo(): boolean {
+    const errs: Errors = {}
+    if (!tipo) errs.tipo = 'El tipo de ingreso es obligatorio'
+    setErrors(errs)
+    return Object.keys(errs).length === 0
+  }
+
   function normalizarNumeroEmpresa(value: string) {
     return value.trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-AR')
   }
 
-  // Al presionar "Guardar" en el formulario principal, valida y abre el modal
+  function findDuplicateOrder() {
+    const numeroEmpresa = normalizarNumeroEmpresa(nroEmpresa)
+    if (!numeroEmpresa || cliente === 'Particular') return undefined
+    return existingOrders.find(item =>
+      item.cliente === cliente &&
+      normalizarNumeroEmpresa(item.nroEmpresa) === numeroEmpresa &&
+      (!isEdit || item.id !== order?.id)
+    )
+  }
+
+  // Controla la navegación del flujo y solo abre la confirmación en el último paso.
   function handlePreSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!validate()) return
-    const numeroEmpresa = normalizarNumeroEmpresa(nroEmpresa)
-    const duplicate = numeroEmpresa && cliente !== 'Particular'
-      ? existingOrders.find(item =>
-        item.cliente === cliente &&
-        normalizarNumeroEmpresa(item.nroEmpresa) === numeroEmpresa &&
-        (!isEdit || item.id !== order?.id)
-      )
-      : undefined
-    if (duplicate) {
-      setDuplicateOrder(duplicate)
+
+    if (isEdit) {
+      if (!validate()) return
+      const duplicate = findDuplicateOrder()
+      if (duplicate) {
+        setDuplicateOrder(duplicate)
+        return
+      }
+      abrirConfirmacion()
       return
     }
+
+    if (step === 1) {
+      if (!validateStepOne()) return
+      const duplicate = findDuplicateOrder()
+      if (duplicate) {
+        setDuplicateOrder(duplicate)
+        return
+      }
+      setStep(2)
+      return
+    }
+
+    if (step === 2) {
+      if (!validateStepTwo()) return
+      setStep(3)
+      return
+    }
+
+    if (!validate()) return
     abrirConfirmacion()
+  }
+
+  function acceptDuplicateWarning() {
+    setDuplicateOrder(null)
+    if (isEdit) abrirConfirmacion()
+    else setStep(2)
+  }
+
+  function goBack(targetStep: 1 | 2) {
+    setErrors({})
+    setSaveError('')
+    setStep(targetStep)
+  }
+
+  function resetFlow() {
+    const initialClient = defaultCompany?.nombre ?? 'Particular'
+    setStep(1)
+    setCliente(initialClient)
+    setEmpresaId(defaultCompany?.id ?? null)
+    setClienteParticular('')
+    setTelefono('')
+    setNroEmpresa('')
+    setTipo('presupuesto')
+    setProducto('')
+    setProductoId(null)
+    setDefecto('No Funciona')
+    setSerie('no tiene')
+    setCondicion('con uso')
+    setAccesorios('Sin accesorios')
+    setInforme('')
+    setShowProductList(false)
+    setProductInputArmed(false)
+    setErrors({})
+    setDuplicateOrder(null)
+    setShowConfirmModal(false)
+    setSaveError('')
+  }
+
+  function cancelConfirmation() {
+    if (isEdit) {
+      setShowConfirmModal(false)
+      setSaveError('')
+      return
+    }
+    resetFlow()
   }
 
   function abrirConfirmacion() {
@@ -211,6 +310,39 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
     return 'Presupuesto'
   }
 
+  const typeSelector = (
+    <div>
+      {label('Tipo de ingreso del equipo', true)}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {([
+          { val: 'presupuesto', label: 'Presupuesto' },
+          { val: 'garantia', label: 'Garantía' },
+          { val: 'reingreso', label: 'Reingreso' },
+        ] as { val: OrderType; label: string }[]).map(item => {
+          const activo = tipo === item.val
+          return (
+            <button
+              key={item.val}
+              type="button"
+              onClick={() => {
+                setTipo(item.val)
+                setErrors(v => ({ ...v, tipo: undefined }))
+              }}
+              className={`py-3 px-3 rounded-xl border text-base font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-[0.98] ${activo
+                ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-sm'
+                : 'bg-[#FAFAF8] text-[#5A5248] border-[#D1CBC0] hover:bg-white'
+                }`}
+            >
+              <span className={`w-2.5 h-2.5 rounded-full ${activo ? 'bg-white' : 'bg-[#D1CBC0]'}`} />
+              {item.label}
+            </button>
+          )
+        })}
+      </div>
+      {errMsg('tipo')}
+    </div>
+  )
+
   return (
     <div className="p-4 sm:p-6 lg:p-10 max-w-3xl mx-auto">
       <div className="mb-8">
@@ -229,9 +361,47 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
         )}
       </div>
 
+      {!isEdit && (
+        <nav className="mb-6 rounded-2xl border bg-white p-3 sm:p-4 shadow-xs" style={{ borderColor: '#E8E4DC' }} aria-label={`Paso ${step} de 3`}>
+          <ol className="grid grid-cols-3 gap-2 sm:gap-3">
+            {['Empresa y N° de Orden', 'Tipo de Ingreso', 'Datos de la Orden'].map((title, index) => {
+              const number = index + 1
+              const active = step === number
+              const completed = step > number
+              return (
+                <li
+                  key={title}
+                  aria-current={active ? 'step' : undefined}
+                  className={`min-w-0 rounded-xl border px-2 py-3 sm:px-4 ${active
+                    ? 'border-[#1E3A5F] bg-[#EEF3F9] text-[#1E3A5F]'
+                    : completed
+                      ? 'border-[#BFD5C5] bg-[#F1F8F3] text-[#2E5A3F]'
+                      : 'border-[#E8E4DC] bg-[#FAFAF8] text-[#82796F]'
+                    }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active
+                      ? 'bg-[#1E3A5F] text-white'
+                      : completed
+                        ? 'bg-[#2E5A3F] text-white'
+                        : 'bg-[#E8E4DC] text-[#6B6057]'
+                      }`}>
+                      {completed ? '✓' : number}
+                    </span>
+                    <span className="hidden text-xs font-semibold uppercase tracking-wide sm:block">Paso {number}</span>
+                  </div>
+                  <p className="mt-2 text-[11px] font-bold leading-tight sm:text-sm">{title}</p>
+                </li>
+              )
+            })}
+          </ol>
+        </nav>
+      )}
+
       <form onSubmit={handlePreSubmit} className="space-y-7">
-        {/* Sección 1: Datos del cliente */}
-        <Section title="Datos del cliente">
+        {/* Paso 1: empresa y número de orden. En edición se conserva el formulario completo. */}
+        {(isEdit || step === 1) && (
+        <Section title={isEdit ? 'Datos del cliente' : 'Empresa y número de orden'}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               {label('Empresa / Cliente', true)}
@@ -267,25 +437,43 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
                   setErrors(v => ({ ...v, nroEmpresa: undefined }))
                 }}
                 className={`${fieldClass('nroEmpresa')} font-mono font-bold`}
-                placeholder={esEmpresaObligatoria ? 'Obligatorio (ej. G-4521)' : 'Opcional'}
+                placeholder={esEmpresaObligatoria ? 'Obligatorio (ej. 0001)' : 'Opcional'}
               />
               {errMsg('nroEmpresa')}
             </div>
           </div>
           {cliente === 'Particular' && (
-            <div className="mt-5">
-              {label('Nombre del cliente particular', true)}
-              <input
-                type="text"
-                value={clienteParticular}
-                onChange={e => {
-                  setClienteParticular(e.target.value)
-                  setErrors(v => ({ ...v, clienteParticular: undefined }))
-                }}
-                className={fieldClass('clienteParticular')}
-                placeholder="Nombre y apellido"
-              />
-              {errMsg('clienteParticular')}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+              <div>
+                {label('Nombre del cliente particular', true)}
+                <input
+                  type="text"
+                  value={clienteParticular}
+                  onChange={e => {
+                    setClienteParticular(e.target.value)
+                    setErrors(v => ({ ...v, clienteParticular: undefined }))
+                  }}
+                  className={fieldClass('clienteParticular')}
+                  placeholder="Nombre y apellido"
+                />
+                {errMsg('clienteParticular')}
+              </div>
+              <div>
+                {label('Número de teléfono', true)}
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={telefono}
+                  onChange={e => {
+                    setTelefono(e.target.value.replace(/\D/g, ''))
+                    setErrors(v => ({ ...v, telefono: undefined }))
+                  }}
+                  className={fieldClass('telefono')}
+                  placeholder="Obligatorio para particulares"
+                />
+                {errMsg('telefono')}
+              </div>
             </div>
           )}
 
@@ -299,18 +487,10 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
                     Puede continuar y guardar la nueva orden.
                   </p>
                 </div>
-                <div className="p-5 flex justify-end gap-3" style={{ background: '#F8F6F2' }}>
+                <div className="p-5 flex justify-end" style={{ background: '#F8F6F2' }}>
                   <button
                     type="button"
-                    onClick={() => setDuplicateOrder(null)}
-                    className="px-5 py-2.5 rounded-xl font-semibold border"
-                    style={{ color: '#5A5248', borderColor: '#D1CBC0', background: 'white' }}
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setDuplicateOrder(null); abrirConfirmacion() }}
+                    onClick={acceptDuplicateWarning}
                     className="px-5 py-2.5 rounded-xl font-bold text-white"
                     style={{ background: '#1E3A5F' }}
                   >
@@ -320,62 +500,20 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
               </div>
             </div>
           )}
-          {cliente === 'Particular' && (
-            <div className="mt-5">
-              {label('Número de teléfono', true)}
-              <input
-                type="tel"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={telefono}
-                onChange={e => {
-                  setTelefono(e.target.value.replace(/\D/g, ''))
-                  setErrors(v => ({ ...v, telefono: undefined }))
-                }}
-                className={fieldClass('telefono')}
-                placeholder="Obligatorio para particulares"
-              />
-              {errMsg('telefono')}
-            </div>
-          )}
         </Section>
+        )}
+
+        {!isEdit && step === 2 && (
+          <Section title="Tipo de ingreso">
+            {typeSelector}
+          </Section>
+        )}
 
         {/* Sección 2: Datos del producto */}
+        {(isEdit || step === 3) && (
         <Section title="Datos del producto">
           {/* PRIMER CAMPO INICIAL: Selector de Tipo de Ingreso */}
-          <div className="mb-6 pb-6 border-b" style={{ borderColor: '#F0EDE8' }}>
-            {label('Tipo de ingreso del equipo', true)}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {([
-                { val: 'presupuesto', label: 'Presupuesto' },
-                { val: 'garantia', label: 'Garantía' },
-                { val: 'reingreso', label: 'Reingreso' },
-              ] as { val: OrderType; label: string }[]).map(item => {
-                const activo = tipo === item.val
-                return (
-                  <button
-                    key={item.val}
-                    type="button"
-                    onClick={() => {
-                      setTipo(item.val)
-                      setErrors(v => ({ ...v, tipo: undefined }))
-                    }}
-                    className={`py-3 px-3 rounded-xl border text-base font-semibold transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 transform hover:scale-[1.02] active:scale-[0.98] ${activo
-                      ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-sm'
-                      : 'bg-[#FAFAF8] text-[#5A5248] border-[#D1CBC0] hover:bg-white'
-                      }`}
-                  >
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${activo ? 'bg-white' : 'bg-[#D1CBC0]'
-                        }`}
-                    />
-                    {item.label}
-                  </button>
-                )
-              })}
-            </div>
-            {errMsg('tipo')}
-          </div>
+          {isEdit && <div className="mb-6 pb-6 border-b" style={{ borderColor: '#F0EDE8' }}>{typeSelector}</div>}
 
           {/* Campo: Producto */}
           <div ref={productFieldRef} className="relative">
@@ -479,6 +617,7 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
             {errMsg('defecto')}
           </div>
         </Section>
+        )}
 
         {isEdit && (
           <Section title="Informe técnico de reparación">
@@ -494,28 +633,54 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
           </Section>
         )}
 
-        {/* Actions del formulario principal */}
-        <div className="flex gap-4 pt-3">
-          <button
-            type="submit"
-            className="px-8 py-3.5 rounded-xl text-base md:text-lg font-bold transition-all shadow-sm cursor-pointer"
-            style={{ background: '#1E3A5F', color: 'white' }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#2D5186')}
-            onMouseLeave={e => (e.currentTarget.style.background = '#1E3A5F')}
-          >
-            {isEdit ? 'Guardar cambios' : 'Guardar orden'}
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="px-8 py-3.5 rounded-xl text-base md:text-lg font-semibold transition-all cursor-pointer"
-            style={{ color: '#5A5248', border: '1px solid #D1CBC0', background: 'white' }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#F0EDE8')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'white')}
-          >
-            Cancelar
-          </button>
-        </div>
+        {/* Navegación del flujo. La edición conserva sus acciones tradicionales. */}
+        {isEdit ? (
+          <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 pt-3">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl text-base md:text-lg font-semibold transition-all cursor-pointer"
+              style={{ color: '#5A5248', border: '1px solid #D1CBC0', background: 'white' }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#F0EDE8')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'white')}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl text-base md:text-lg font-bold transition-all shadow-sm cursor-pointer"
+              style={{ background: '#1E3A5F', color: 'white' }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#2D5186')}
+              onMouseLeave={e => (e.currentTarget.style.background = '#1E3A5F')}
+            >
+              Guardar cambios
+            </button>
+          </div>
+        ) : (
+          <div className={`flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 pt-3 ${step === 1 ? 'sm:justify-end' : 'sm:justify-between'}`}>
+            {step > 1 && (
+              <button
+                type="button"
+                onClick={() => goBack(step === 3 ? 2 : 1)}
+                className="w-full sm:w-auto px-8 py-3.5 rounded-xl text-base md:text-lg font-semibold transition-all cursor-pointer"
+                style={{ color: '#5A5248', border: '1px solid #D1CBC0', background: 'white' }}
+                onMouseEnter={e => (e.currentTarget.style.background = '#F0EDE8')}
+                onMouseLeave={e => (e.currentTarget.style.background = 'white')}
+              >
+                Atrás
+              </button>
+            )}
+            <button
+              type="submit"
+              className="w-full sm:w-auto px-8 py-3.5 rounded-xl text-base md:text-lg font-bold transition-all shadow-sm cursor-pointer"
+              style={{ background: '#1E3A5F', color: 'white' }}
+              onMouseEnter={e => (e.currentTarget.style.background = '#2D5186')}
+              onMouseLeave={e => (e.currentTarget.style.background = '#1E3A5F')}
+            >
+              {step === 3 ? 'Finalizar' : 'Siguiente'}
+            </button>
+          </div>
+        )}
       </form>
 
       {/* MODAL DE CONFIRMACIÓN CON RESUMEN Y BOTONES DE ACCIÓN */}
@@ -593,11 +758,11 @@ export default function OrderForm({ order, products, existingOrders, onSave, onC
               </div>
             </div>
 
-            {/* Acciones del Modal: Botón con delay de 10s, Botón directo y Cancelar */}
+            {/* Acciones del Modal: guardado, impresión o cancelación del flujo. */}
             <div className="p-6 border-t flex flex-col sm:flex-row gap-3 justify-end items-center" style={{ borderColor: '#E8E4DC', background: '#F8F6F2' }}>
               <button
                 type="button"
-                onClick={() => setShowConfirmModal(false)}
+                onClick={cancelConfirmation}
                 className="w-full sm:w-auto px-5 py-3 rounded-xl text-base font-semibold transition-all cursor-pointer text-center order-3 sm:order-1"
                 style={{ color: '#5A5248', border: '1px solid #D1CBC0', background: 'white' }}
                 onMouseEnter={e => (e.currentTarget.style.background = '#F0EDE8')}

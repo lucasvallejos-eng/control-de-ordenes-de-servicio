@@ -2,9 +2,17 @@
 
 Aplicación de ejemplo para registrar ingresos de productos, crear órdenes de servicio, actualizar su estado, consultar finalizaciones y exportar listados por empresa.
 
+## Uso previsto
+
+La interfaz está pensada para usarse desde el celular del técnico cuando realiza el retiro de un equipo: permite registrar la orden en el lugar y entregar un comprobante al cliente. El flujo de alta se organiza en pasos breves y se adapta a pantallas pequeñas.
+
+El comprobante está pensado para imprimirse con una impresora térmica portátil de **55, 75 u 80 mm**. El superadmin puede elegir el ancho desde **Configuración → Impresión**; esa preferencia se guarda en el navegador del dispositivo donde se ajusta. La impresión se abre mediante el diálogo de impresión del navegador, por lo que el teléfono y la impresora deben ser compatibles con ese flujo.
+
 ## Alcance
 
 Esta es una **demo local**. Incluye empresas, productos, órdenes y tres cuentas ficticias (superadmin, admin y técnico) para probar permisos distintos. `levantar_todo.py` guarda los datos en SQLite (`backend/db.sqlite3`) y no requiere servicios en la nube; `publicar.py` es la excepción para una vista previa temporal con Cloudflare Quick Tunnel.
+
+El modo local está limitado a la computadora que ejecuta los servidores. Para que un técnico use la aplicación desde su celular fuera de esa computadora, se necesita una URL accesible desde el teléfono, por ejemplo un despliegue o la vista previa temporal descrita abajo.
 
 ## Requisitos
 

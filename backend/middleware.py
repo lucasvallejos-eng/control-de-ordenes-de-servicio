@@ -39,7 +39,7 @@ class ApiSecurityMiddleware:
         response = self.get_response(request)
         if request.path.startswith("/database/api/"):
             response.setdefault("Cache-Control", "no-store")
-            response.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+            response.setdefault("Permissions-Policy", "camera=(), microphone=()")
             if response.status_code in {401, 403, 429}:
                 logger.warning(
                     "Evento de seguridad API status=%s method=%s path=%s actor=%s",
