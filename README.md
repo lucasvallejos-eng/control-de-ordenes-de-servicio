@@ -37,6 +37,18 @@ La primera ejecución crea `backend/db.sqlite3` y `node_modules/`. Repetir el ar
 
 `python publicar.py` aplica migraciones y seed, compila el frontend, levanta Django y Vite Preview solo en `127.0.0.1` y abre un Cloudflare Quick Tunnel para generar una URL temporal HTTPS. La URL aparece en la terminal y funciona mientras `publicar.py` siga activo; `Ctrl+C` detiene el túnel y los servidores; si se inició en segundo plano, ejecuta `python publicar.py --apagar`. No es un despliegue persistente ni apto para producción. Cualquier persona con la URL puede abrir la demo y probar las tres cuentas ficticias.
 
-## Advertencia sobre publicar o exponer
+## Nivel de seguridad y riesgos
 
-El modo de preproducción crea una URL pública temporal: cualquier persona que la conozca puede acceder a la demo mientras el túnel esté activo. Comparte el enlace solo con quienes deban verla y detenlo con `Ctrl+C` al terminar. El túnel está pensado para demostraciones, no para producción. Los datos y credenciales de ejemplo son públicos por diseño y **no deben usarse tal cual en producción**. Antes de cualquier uso real se requiere una revisión de seguridad, credenciales únicas y configuración segura del entorno.
+Este proyecto es una **demo con una capa de seguridad mínima**. Tiene controles básicos de autenticación y permisos, pero no cuenta con un nivel de protección medio ni con una auditoría de seguridad que permita considerarlo seguro para uso real. Trátalo con mucho cuidado: no cargues datos reales de clientes ni reutilices estas cuentas o contraseñas en otros sistemas.
+
+Riesgos posibles:
+
+- **Acceso con credenciales conocidas:** los usuarios y contraseñas de demostración están publicados en este README y se vuelven a cargar con el seed. En particular, la cuenta `superadmin` puede administrar el sistema; quien acceda a la demo con esas credenciales podría consultar, modificar o eliminar información.
+- **Configuración de desarrollo expuesta:** Django usa `DEBUG=True` por defecto y una `SECRET_KEY` fija incluida en el código. Si el servicio se expone, errores o una configuración débil pueden revelar detalles internos y reducir la protección de sesiones y solicitudes.
+- **Exposición por enlace público:** `python publicar.py` crea una URL HTTPS temporal accesible desde Internet mientras el túnel esté activo. Cualquier persona que obtenga el enlace puede llegar a la demo; HTTPS cifra el transporte, pero no restringe quién puede usar las cuentas de demostración.
+- **Filtración de información de clientes y equipos:** las órdenes pueden contener nombres, teléfonos, números de serie y descripciones de fallas. Un acceso no autorizado, un dispositivo perdido o una copia filtrada de los datos puede exponer esa información.
+- **Datos locales sin cifrado de base de datos:** SQLite guarda la información en un archivo local. Quien pueda copiar ese archivo o una copia de respaldo podría leer los datos fuera de la aplicación.
+- **Protección incompleta ante el compromiso de una cuenta o dispositivo:** no hay autenticación multifactor. Una sesión abierta en un teléfono compartido o extraviado, o una contraseña expuesta, puede permitir operar con los permisos de esa cuenta.
+- **Detección y recuperación limitadas:** los registros y permisos actuales son controles básicos; no equivalen a monitoreo de seguridad, respuesta a incidentes ni garantías de recuperación frente a cambios maliciosos o pérdida de datos.
+
+El modo local limita los servidores a la computadora donde se ejecutan. El modo de preproducción crea una URL pública temporal: compártela solo con quienes deban verla y detén el túnel con `Ctrl+C` al terminar. No es un despliegue de producción. Antes de cualquier uso real hace falta una revisión de seguridad, retirar las cuentas y claves de demostración, configurar secretos y permisos adecuados, proteger y respaldar los datos, y aplicar controles de acceso y monitoreo acordes al uso.
